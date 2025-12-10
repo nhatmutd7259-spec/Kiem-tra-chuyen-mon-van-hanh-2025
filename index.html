@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App - 50 Câu Ngẫu Nhiên</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        /* Modal Popup */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .quiz-screen, .result-screen {
+            padding: 40px;
+        }
+
+        .timer {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .timer.warning {
+            background: #f8d7da;
+            color: #721c24;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .student-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #1565c0;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .quiz-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            min-height: 600px;
+        }
+
+        .question-nav {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .question-nav h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .nav-btn {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            border-color: #667eea;
+        }
+
+        .nav-btn.answered {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        .nav-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .quiz-content {
+            padding: 20px;
+        }
+
+        .question-card {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .question-number {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option {
+            padding: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option-letter {
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .quiz-controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .result-screen {
+            text-align: center;
+        }
+
+        .result-screen h2 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+        }
+
+        .score-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+
+        .score-display .score {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .score-display .status {
+            font-size: 1.5em;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .save-status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .save-status.show {
+            display: block;
+        }
+
+        .save-status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .save-status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .save-status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .quiz-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .question-nav {
+                max-height: 200px;
+            }
+
+            .nav-grid {
+                grid-template-columns: repeat(10, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Kiểm tra chuyên môn - 50 Câu Ngẫu Nhiên</h1>
+            <p>Tự động lưu vào Google Sheet</p>
+        </div>
+
+        <!-- Popup nhập tên -->
+        <div id="nameModal" class="modal show">
+            <div class="modal-content">
+                <h2>👤 Thông tin người làm bài</h2>
+                
+                <div class="form-group">
+                    <label for="studentName">Họ và tên:</label>
+                    <input type="text" id="studentName" placeholder="Nhập họ tên của bạn..." autofocus>
+                </div>
+                <button class="btn" onclick="startQuiz()" style="width: 100%;">Bắt đầu làm bài</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quizScreen" class="quiz-screen hidden">
+            <div class="student-info">👤 <span id="displayName"></span></div>
+            <div class="timer" id="timer">⏱️ 30:00</div>
+            
+            <div class="quiz-layout">
+                <div class="question-nav">
+                    <h3>Danh sách câu hỏi</h3>
+                    <div class="nav-grid" id="navGrid"></div>
+                </div>
+
+                <div class="quiz-content">
+                    <div class="question-card" id="questionCard">
+                        <div class="question-header">
+                            <div class="question-number" id="questionNumber">Câu 1</div>
+                            <div id="answeredCount" style="color: #666;">0/50 câu</div>
+                        </div>
+                        <div class="question-text" id="questionText"></div>
+                        <div class="options" id="options"></div>
+                    </div>
+
+                    <div class="quiz-controls">
+                        <button class="btn btn-secondary" onclick="previousQuestion()">⬅️ Câu trước</button>
+                        <button class="btn btn-secondary" onclick="nextQuestion()">Câu sau ➡️</button>
+                        <button class="btn" onclick="submitQuiz()">✅ Nộp bài</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="result-screen hidden">
+            <h2>🎉 Kết quả làm bài</h2>
+            
+            <div class="student-info">👤 <span id="resultName"></span></div>
+            
+            <div class="score-display">
+                <div class="score" id="scoreDisplay">0/50</div>
+                <div class="status" id="statusDisplay">FAIL</div>
+            </div>
+
+            <div class="result-stats">
+                <div class="stat-card">
+                    <div class="label">Số câu đúng</div>
+                    <div class="value" id="correctCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Số câu sai</div>
+                    <div class="value" id="wrongCount" style="color: #f44336;">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Tỷ lệ đúng</div>
+                    <div class="value" id="percentDisplay">0%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Thời gian</div>
+                    <div class="value" id="timeUsed">0:00</div>
+                </div>
+            </div>
+
+            <div id="saveStatus" class="save-status"></div>
+
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn" onclick="resetQuiz()">🔄 Làm bài mới</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== CẤU HÌNH GOOGLE FORM =====
+        // ĐÃ SỬA URL từ viewform → formResponse
+        const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfEiTLhPk2mh-mxwph1h7s-WWn6k0VRbWgshglZMq31HLI1Xw/formResponse';
+        
+        const FORM_FIELDS = {
+            name: 'entry.30060508',
+            score: 'entry.1339212405',
+            total: 'entry.341871950',
+            percentage: 'entry.804552664',
+            time: 'entry.176688255',      
+            status: 'entry.1900893293',
+            details: 'entry.801593458'
+        };
+
+        // ===== DỮ LIỆU CÂU HỎI =====
+        const questions = [
+             {
+    "q": "Sau khi thực hiện bảo dưỡng SDV thì áp suất phía sau bộ Filter/Regulator nằm trong khoảng nào",
+    "o": ["5.5÷6.5 bar", "5.0÷6.5 bar", "5.0÷5.5 bar", "Không cần kiểm tra áp phía sau"],
+    "a": 0
+  },
+  {
+    "q": "Khi đầu dò khói tại các trạm khách hàng bị kích hoạt thì có hiện tượng gì xảy ra?",
+    "o": ["Còi đèn ngoài site bị kích hoạt, các SDV tự động đóng, alarm trên DCS tại phòng điều khiển", "Còi đèn ngoài site bị kích hoạt, alarm trên DCS tại phòng điều khiển", "Alarm trên DCS tại phòng điều khiển", "Tất cả các câu trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Với cấu hình hiện tại của hệ thống điều khiển, khi một AC bị lỗi thì hệ thống sẽ như thế nào?",
+    "o": ["Sẽ bị lỗi trên toàn bộ hệ thống điều khiển", "Hệ thống vẫn hoạt động bình thường", "Không thể điều khiển hệ thống từ trạm trung tâm", "Không có câu nào đúng"],
+    "a": 1
+  },
+  {
+    "q": "Khi ở trạng thái bình thường và 02 ACXa800 đang hoạt động ở chế độ Redundant các đèn tín hiệu trên AC Xa800 có vai trò la primary hiện thi như thế nào?",
+    "o": ["Đèn F(Fault): Tắt. Đèn B(Battery): Xanh. Đèn R (Run): Xanh. Đèn P (Power): Xanh. Tx: Xanh. Rx: Xanh. PRIMA: Vàng. DUAL: Vàng", "Đèn F(Fault): Tắt. Đèn B(Battery): Tắt. Đèn R(Run): Xanh. Đèn P (Power): Xanh. Tx: Nhấp nháy. Rx: Nhấp nháy. PRIMA: Xanh. DUAL: Xanh", "Đèn F(Fault): Tắt. Đèn B(Battery): Xanh. Đèn R (Run): Tắt. Đèn P (Power): Xanh. Tx: Nhấp nháy. Rx: Nhấp nháy. PRIMA: Tắt. DUAL: Vàng", "Đèn F(Fault): Tắt. Đèn B(Battery): Xanh. Đèn R(Run): Xanh. Đèn P(Power): Xanh. Tx: Nhấp nháy. Rx: Nhấp nháy. PRIMA: Vàng. DUAL: Vàng"],
+    "a": 3
+  },
+  {
+    "q": "Trên màn hình DCS của một trạm khách hàng, đèn “Main Power Status” sáng đỏ nghĩa là:",
+    "o": ["Nguồn điện lưới cung cấp cho UPS trạm đó bị mất.", "Nguồn điện sau UPS bị mất.", "UPS Gò dầu báo lỗi.", "Nguồn điện lưới cung cấp cho UPS trạm đó bị mất hoặc không có điện tại output của UPS."],
+    "a": 3
+  },
+  {
+    "q": "Nguồn điện đầu ra UPS cấp cho các thiết bị nào:",
+    "o": ["Cho tất cả các thiết bị trong trạm khí.", "Cho tủ RTU, hệ thống mettering camera, đèn chiếu sang trong container.", "Cấp cho tủ RTU, hệ thống mettering.", "Cấp cho tủ RTU, hệ thống metering, đèn chiếu sáng khẩn cấp"],
+    "a": 2
+  },
+  {
+    "q": "Khi mất điện lưới, các van SDV đang ở chế độ bình thường có bị đóng không?",
+    "o": ["Không nếu UPS hoạt động bình thường", "Có nếu UPS không hoạt động.", "Cả hai đáp án trên đều đúng.", "Cả hai đáp án trên đều sai"],
+    "a": 2
+  },
+  {
+    "q": "Khi nguồn điện cấp cho tủ RTU bị mất thì khả năng nào sau đây có thể xảy ra:",
+    "o": ["Điện lưới bị mất.", "CB đầu vào RTU bị OFF.", "Battery của UPS hết và điện lưới mất.", "Câu b và c đều đúng."],
+    "a": 3
+  },
+  {
+    "q": "Khi UPS bị hỏng hoặc UPS tự động OFF thì hệ thống hoạt động và cảnh báo như thế nào?",
+    "o": ["Hệ thống vẫn hoạt động bình thường bằng điện lưới và không có cảnh báo gì.", "Hệ thống hoạt động bằng điện lưới và có xuất hiện alarm tại phòng điều khiển.", "Hệ thống dừng hoạt động.", "Tất cả các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Khi hai trong ba đầu dò lửa FD – 4101/4102 cùng báo >75% trong khoảng thời gian trên 30s thì:",
+    "o": ["SDV – 4101/4102 đóng, HV 4104 mở, Fire Alarm báo trong phòng điều khiển trên FSS và DCS, còi đèn báo ngoài site.", "Fire Alarm báo trong phòng điều khiển trên FSS và DCS, còi đèn báo ngoài site.", "SDV – 4101/4102 đóng, HV 4104 mở, Fire Alarm báo trong phòng điều khiển trên FSS và DCS.", "Không xảy ra hiên tượng gì."],
+    "a": 0
+  },
+  {
+    "q": "Khi hai đầu dò khí GD 4101/4102 báo mức >60%LEL trong khoảng thời gian trên 30s thì:",
+    "o": ["SDV – 4101/4102 đóng, HV 4104 mở, Fire Alarm báo trong phòng điều khiển trên FSS và DCS, còi đèn báo ngoài site", "Fire Alarm báo trong phòng điều khiển trên FSS và DCS, còi đèn báo ngoài site", "SDV – 4101/4102 đóng, HV 4104 mở, Fire Alarm báo trong phòng điều khiển trên FSS và DCS.", "Không xảy ra hiện tượng nào."],
+    "a": 0
+  },
+  {
+    "q": "Khi SDV-4101 đóng thì SDV-4102 có đóng không?",
+    "o": ["Có", "Không.", "Không rõ trạng thái.", "Không có câu nào đúng"],
+    "a": 1
+  },
+  {
+    "q": "Đèn báo hiệu đầu dò khí trên FSS tại nhấp nháy khi nào.",
+    "o": ["Nồng độ khí nhỏ hơn 20%LEL.", "Nồng độ khí > 20% LEL và < 60%LEL.", "Nồng độ khí bằng 60%LEL.", "Nồng độ khí lớn hơn 60%."],
+    "a": 1
+  },
+  {
+    "q": "Đèn báo đầu dò lửa trên FSS tại trạm Off-Take nhấp nháy khi nào:",
+    "o": ["Một trong ba đầu dò lửa báo 20%.", "Một trong ba đầu dò lửa báo 60%.", "Hai đầu dò lửa báo 60%.", "Không có trạng thái nhấp nháy cho đèn này."],
+    "a": 3
+  },
+  {
+    "q": "Tại trạm Off- Take trường hợp nào sau đây làm đóng cả hai SDV.",
+    "o": ["Ra lệnh đóng một trong hai SDV từ phòng điều khiển", "Hai trong ba đầu dò lửa báo trên 75% trong khoảng thời gian 30s.", "Hai đầu dò khí báo trên 60% trong khoảng thời gian 30s.", "Câu b và c đúng."],
+    "a": 3
+  },
+  {
+    "q": "Khi đầu dò khói tại các trạm bị kích hoạt thì có hiện tượng gì xảy ra",
+    "o": ["Còi đèn ngoài site bị kích hoạt, các SDV tự động đóng, alarm trên DCS tại phòng điều khiển.", "Còi đèn ngoài site bị kích hoạt, alarm trên DCS tại phòng điều khiển.", "Alarm trên DCS tại phòng điều khiển.", "Tất cả các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Hệ thống cứu hỏa bằng nước tự động trạm Off-take tự động hoạt động khi:",
+    "o": ["Các SDV tự động đóng khi hệ thống FSS (đầu dò khí, đầu dò lửa) tự động được kích hoạt.", "Các SDV tự động đóng do mất nguồn điện cấp cho van SDV;", "Cả hai trường hợp trên đều đúng;", "Cả hai trường hợp trên đều sai."],
+    "a": 0
+  },
+  {
+    "q": "Trong các trường hợp sau đây, trường hợp nào làm cho SDV ở trạm Off-Take đóng.",
+    "o": ["Mất khí công cụ hoặc mất nguồn điện cung cấp cho van SDV.", "Hai đầu dò Gas Detector hoặc 02/03 đầu dò Fire Detector cùng báo High alarm một lúc trong khoảng thời gian 30s.", "Tác động vào Hand Switch tại SDV", "Tất cả các trường hợp trên đều đúng."],
+    "a": 3
+  },
+  {
+    "q": "Công tắc Mannual Alarm call point (MAP) dùng để là gì?",
+    "o": ["Báo động khẩn cấp cho Phòng điều khiển khi có sự cố.", "Để tắt đèn báo động.", "Để mở van nước.", "Tất cả các câu trên đều đúng."],
+    "a": 0
+  },
+  {
+    "q": "Khi hai đầu dò khí hoạt động báo High Alarm cùng lúc, van SDV-4101 sẽ không đóng khi:",
+    "o": ["Inhibit SDV-4101 trên màn hình điều khiển.", "Cô lập đường khí công cụ tại điểm xả của solenoid.", "Bypass solenoid SDV.", "Tất cả các trường hợp trên đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Trong những cách sau cách nào có thể đóng SDV-XX01, SDV-XX02 tại các trạm khách hàng.",
+    "o": ["Từ FSS panel.", "Tại site.", "Từ DCS.", "Cả 3 cách trên đều đóng được."],
+    "a": 3
+  },
+  {
+    "q": "Khối TB840 trong tủ RTU có tác dụng gì?",
+    "o": ["Là khối tiếp nhận và truyền tín hiệu giữa AC800 và các khối IO.", "Là khối điều khiển các tín hiệu IO.", "Cả hai câu a và b đều đúng.", "Cả hai câu a và b đều sai."],
+    "a": 0
+  },
+  {
+    "q": "Sau khi thực hiện việc AVTs hệ thống, đo đếm sai số cho phép Thiết bị tổng hợp và tính toán số liệu (FC) là bao nhiêu?",
+    "o": ["± 0.1% ± 1LSD.", "± 0.01% ± 1LSD.", "± 0.001% ± 1LSD.", "± 0.002% ± 1LSD."],
+    "a": 2
+  },
+  {
+    "q": "Đối với trạm Gò Dầu, trên màn hình DCS tại PCV vị trí “Output” có giá trị là 60%, có ý nghĩa là",
+    "o": ["Van điện đang mở 60%.", "Van điện đang đóng 60%.", "Van điện đang đóng 40%.", "Tất cả các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Dòng điện điều khiển cấp cho Positioner của PV 4303/4304 nằm trong khoảng?",
+    "o": ["Từ 4 đến 12 mA.", "Từ 4 đến 20 mA.", "Từ 12 đến 20 mA.", "Từ 0 đến 20 mA."],
+    "a": 1
+  },
+  {
+    "q": "Dòng điện điều khiển cấp cho Positioner của PV 4303/4304 hiện tại nằm trong khoảng từ 4 đến 12 mA tương ứng với Output là bao nhiêu?",
+    "o": ["Từ 100% đến 50%.", "Từ 50% đến 100%.", "Từ 0% đến 25%.", "Từ 75% đến 100%."],
+    "a": 0
+  },
+  {
+    "q": "Khi một trạm khách hàng bị mất nguồn cấp cho tủ RTU thì hệ thống cáp quang như thế nào?",
+    "o": ["Hệ thống cáp quang vẫn hoạt động bình thường.", "Chỉ trạm bị mất nguồn mới bị mất đường truyền, các trạm khác vẫn bình thường.", "Trạm nào bị mất nguồn sẽ bị mất đường truyền và các trạm phía sau trên cùng 1 vòng cũng bị mất đường truyền.", "Không có câu nào đúng."],
+    "a": 2
+  },
+  {
+    "q": "Tại trạm Gò Dầu khi số liệu trên cột “PM Info” không thay đổi trong thời gian dài thì có thể nghĩ đến các trường hợp nào sau đây:",
+    "o": ["Đường truyền số liệu GC bị lỗi.", "Số liệu GC tại KĐN bị treo.", "PM đang sử dụng số liệu keypad.", "Tất cả các trường hợp trên."],
+    "a": 3
+  },
+  {
+    "q": "Mặt trước của UPS trạm khách hàng giai đoạn hai có CB rectifier charger có tác dụng dùng để làm gì.",
+    "o": ["Dùng để cấp điện bù cho UPS khi thiếu điện.", "Dùng để cấp nguồn sạc ngoài cho Battery", "Cung cấp nguồn đầu vào cho UPS.", "Cấp nguồn đầu ra cho tải."],
+    "a": 1
+  },
+  {
+    "q": "Nguồn điện cấp cho hệ thống đo đếm được lấy từ đâu?:",
+    "o": ["Các PT, TT, FC và FT lấy nguồn từ phía sau ắc quy của FC.", "Các PT, TT, FC và FT lấy nguồn từ phía sau UPS.", "Các PT, TT, FT lấy nguồn từ UPS hoặc điện lưới thông qua tủ Juntion box Metering bên dưới FC, còn FC lấy nguồn phía sau ắc quy trong FC hoặc nguồn từ UPS (tuỳ loại FC)", "Các PT, TT lấy nguồn phía sau RTU, FC và FT được cấp điện từ phía sau ắc quy trong FC."],
+    "a": 2
+  },
+  {
+    "q": "Đồng hồ đo dạng TM hoạt động và truyền số liệu về FC nhờ nguồn điện:",
+    "o": ["Nguồn điện được cấp từ ắc quy của FC.", "Nguồn pin được tích hợp sẵn trên thân đồng hồ.", "Truyền về bằng xung không cần nguồn điện.", "Nguồn điện từ UPS hoặc điện lưới."],
+    "a": 3
+  },
+  {
+    "q": "Khi nhìn thấy Turbine Meter không quay thì nghĩ đến nguyên nhân nào sau đây?",
+    "o": ["Gãy, kẹt cánh quạt, dẫn tới bộ truyền động không hoạt động.", "Khách hàng sử dụng lưu lượng quá nhỏ so với yêu cầu kỹ thuật của TM.", "Khách hàng không sử dụng khí.", "Tất cả các câu trên."],
+    "a": 3
+  },
+  {
+    "q": "Sự giống nhau giữa EVC và FC của các khách hàng KTA:",
+    "o": ["Nhận các tín hiệu PT, TT, FT, GC để tính toán ra lưu lượng hiệu chuẩn và nhiệt lượng khí.", "Tính toán lưu lượng hiệu chuẩn và nhiệt lượng đồng thời truyền về hệ thống DCS.", "Theo dõi được áp suất, nhiệt độ lưu lượng khí khách hàng đang sử dụng tại màn hình LCD.", "Cả 3 câu trên đều sai."],
+    "a": 2
+  },
+  {
+    "q": "Các bước chuyển chế độ nối tiếp sang song song 2 nhánh đo:",
+    "o": ["Mở van chặn đầu ra nhánh 1, mở van chặn đầu vào nhánh 2", "Mở van chặn đầu ra nhánh 1, mở van chặn đầu vào nhánh 2, đóng van giữa.", "Mở van chặn đầu vào nhánh 2, mở van chặn đầu ra nhánh 1, đóng van chặn giữa.", "Các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Thiết bị Filter đầu vào các trạm khách hàng có tác dụng gi?",
+    "o": ["Có chức năng lọc các tạp chất cơ học có kích thước >10 µm.", "Có chức năng lọc các tạp chất cơ học có kích thước <15 µm.", "Có chức năng lọc các tạp chất cơ học có kích thước >10 µm và dẫn hướng.", "Có chức năng lọc các tạp chất cơ học có kích thước <15 µm và dẫn hướng."],
+    "a": 0
+  },
+  {
+    "q": "Công thức quy đổi bara sang barg được tính như sau",
+    "o": ["Bara = Barg – áp suất khí quyển", "Bara = Barg + áp suất khí quyển", "Bara = Barg + áp suất chân không", "Bara = Barg - áp suất chân không"],
+    "a": 1
+  },
+  {
+    "q": "Khi mất đường truyền cáp quang từ trạm chính đến trạm khách hàng quá 24 tiếng:",
+    "o": ["Lập biên bản xác nhận với khách hàng vì không có tín hiệu GC truyền tới FC, không sử dụng Report để xác nhận lượng khí giao nhận với khách hàng.", "FC vẫn tính được lượng khí giao nhận và sử dụng bản Report in ra từ FC làm cơ sở giao nhận với khách hàng.", "Lập biên bản xác nhận hiện trạng với khách hàng, không sử dụng bản in tự động nhưng vẫn sử dụng được bản Report từ FC để làm cơ sở để tính toán giao nhận với khách hàng.", "Các câu trên đều sai."],
+    "a": 2
+  },
+  {
+    "q": "Bảng Excel “Theo dõi đo đếm trạm….” để phục vụ công tác:",
+    "o": ["Nhập số liệu và gửi về văn phòng báo cáo.", "Lưu trữ số liệu bằng file mềm cho gọn.", "Kiểm tra sớm các lỗi đường truyền xung TM về FC, số liệu giữa 2 TM và đường truyền FC về DCS.", "Kiểm tra sớm các lỗi đường truyền xung TM về DCS, số liệu giữa 2 TM."],
+    "a": 2
+  },
+  {
+    "q": "Nếu PIC 4301 ở chế độ Manual, output đặt giá trị: 0.8 barg khi đó độ mở của van Là bao nhiêu %:",
+    "o": ["PV 4301:50%.", "PV 4301:80%.", "PV 4301:75%.", "PV 4301:65%."],
+    "a": 2
+  },
+  {
+    "q": "Trong trường hợp nhánh PV-4303 đang điều áp, trên màn hình DCS tại trạm Gò Dầu hiện thị Output là 40% thì tại site van đang mở được bao nhiêu?.",
+    "o": ["PV 4303 mở 60%.", "PV 4303 mở 40%.", "PV 4303 mở 20%.", "PV 4303 mở 80%."],
+    "a": 0
+  },
+  {
+    "q": "Giả sử tại cụm van điều áp, trên nhánh 1 PCV-01 set 6barg (FC), PCV-02 set 5.5barg (FO), trên nhánh 2 PCV-03 set 6barg (FC), PCV-04 set 5barg (FO), áp suất đầu ra trên đường ống là 5.5barg thì trạng thái các van:",
+    "o": ["PCV 01,03 mở hoàn toàn, PCV02 điều áp, PCV 04 đóng hoàn toàn", "PCV 01,02,03 mở hoàn toàn, PCV04 điều áp.", "PCV01, 03 mở hoàn toàn, PCV 02 đóng hoàn toàn, PCV04 điều áp", "Cả 03 câu trên đều sai"],
+    "a": 0
+  },
+  {
+    "q": "Giả sử tại cụm van điều áp, trên nhánh 1 PCV-01 set 6barg (FC), PCV-02 set 5.5barg (FO), trên nhánh 2 PCV-03 set 6barg (FC), PCV-04 set 5barg (FO), áp suất đầu ra trên đường ống là 5.5barg trạng thái van PCV03 như thế nào?",
+    "o": ["Mở hoàn toàn", "Đóng hoàn toàn", "Đang điều áp", "Tất cả các câu trên đều sai"],
+    "a": 0
+  },
+  {
+    "q": "Giả sử tại cụm van điều áp, trên nhánh 1 PCV-01 set 6barg (FC), PCV-02 set 5.5barg (FO), trên nhánh 2 PCV-03 set 6barg (FC), PCV-04 set 5barg (FO), nếu PCV02 bị fail thì áp suất đầu ra là bao nhiêu?",
+    "o": ["5.5 barg", "6.0 barg", "5.0 barg", "Tất cả các câu trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Giả sử tại cụm van điều áp, trên nhánh 1 PCV-01 set 6barg (FC), PCV-02 set 5.5barg (FO), trên nhánh 2 PCV-03 set 6barg (FC), PCV-04 set 5barg (FO), áp suất đầu ra trên đường ống là 5barg có nghĩa là:",
+    "o": ["PCV 02 bị fail", "PCV 01 bị fail", "PCV 01 và PCV 02 bị fail cùng lúc", "Câu b và câu c đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Khí điều khiển từ bộ PIC cấp cho van cơ (tại trạm Gò Dầu hoặc Off-Take, Vedan, Taicera) có áp suất nằm trong khoảng nào:",
+    "o": ["0.5 barg đến 1 barg.", "0.2 barg đến 1 barg.", "0.5 barg đến 1.5 barg.", "0.2 barg đến 1.2 barg."],
+    "a": 1
+  },
+  {
+    "q": "Khi đóng SDV xx01/xx02 từ FSS panel, khi mở lại ta thao tác như sau:",
+    "o": ["Nhấn reset sau đó nhấn open trên DCS.", "Nhấn open trên DCS sau đó nhấn nút reset tại site.", "Nhấn trả nút trên FSS panel về vị trí ban đầu, reset và open trên DCS, nhấn nút reset tại site (nếu có)", "Các câu trên đều sai."],
+    "a": 2
+  },
+  {
+    "q": "Các PV-4101, PV-4102, PV-4301, PV-4302 được thiết kế theo kiểu:",
+    "o": ["Fail open (FO)", "Fail close (FC).", "Cả hai câu trên đều đúng.", "Tất cả các câu đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Các PV-4103, PV-4104, PV-4303, PV-4304 được thiết kế theo kiểu:",
+    "o": ["Fail open (FO)", "Fail close (FC).", "Cả hai câu trên đều đúng.", "Tất cả các câu đều sai."],
+    "a": 0
+  },
+  {
+    "q": "Các PV tại các trạm khách hàng Vedan, Taicera được thiết kế theo kiểu:",
+    "o": ["Fail open (FO)", "Fail close (FC).", "Cả hai câu trên đều đúng.", "Tất cả các câu đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Khi van PSV-4301 bị xả áp, áp trong đường ống lúc này là:",
+    "o": ["P = 0 Barg.", "P = 14 Barg.", "P < 19 Barg.", "P < 9.1 barg."],
+    "a": 2
+  },
+  {
+    "q": "Độ chênh áp giữa hai đầu SDV là bao nhiêu thì cho phép mở van?",
+    "o": ["P < 4 barg", "P < 5 barg", "P < 7 barg", "đều sai."],
+    "a": 0
+  },
+  {
+    "q": "Khi PDI có giá trị là 0.7 barg có nghĩa là:",
+    "o": ["Filter bị hỏng", "Lõi lọc của Filter bị bẩn", "Filter hoạt động bình thường", "Tất cả các câu trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Giá trị set point của các van PSV 4105, 4106 là bao nhiêu?",
+    "o": ["SP = 9.1 barg.", "SP = 27 barg.", "SP = 17 barg.", "SP = 9.5 barg."],
+    "a": 1
+  },
+  {
+    "q": "Phải thực hiện việc cân áp cho SlamShut Van các trạm khách hàng trong trường hợp nào?",
+    "o": ["Khi Gas-in trạm.", "Khi chuyển nhánh điều áp.", "Khi mở lại Slamshut.", "Câu a và c đúng."],
+    "a": 3
+  },
+  {
+    "q": "Trước khi tiến hành mở SSV các trạm khách hàng thì phải thực hiện các bước nào?",
+    "o": ["Cô lập van chặn đầu vào.", "Mở bypass để cân bằng áp giữa hai đầu SSV.", "Kiểm tra áp trên đường ống, áp trên đường ống phải nhỏ hơn áp cài đặt của SSV.", "Cả ba câu trên đều đúng."],
+    "a": 3
+  },
+  {
+    "q": "Khi bypass solenoid SDV ta có thể:",
+    "o": ["Đóng được SDV từ DCS.", "Đóng được SDV từ panel FSS.", "Cả hai câu a, b đều đúng.", "Cả hai câu a, b đều sai."],
+    "a": 3
+  },
+  {
+    "q": "Khi bypass solenoid SDV (trạm Off-take, Gò Dầu) ta có thể:",
+    "o": ["Đóng được SDV từ hand switch.", "Đóng được SDV tại site", "Đóng được từ FSS panel.", "Tất cả các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Khi bypass solenoid SDV (các khách hàng giai đoạn 2) ta có thể:",
+    "o": ["Đóng được từ hand switch.", "Đóng được từ DCS.", "Đóng được từ FSS phanel.", "Tất cả các câu trên đều đúng."],
+    "a": 0
+  },
+  {
+    "q": "Đang bypass solenoid chỉ mỗi SDV- 01, thực hiện lệnh đóng SDV-02 từ phòng điều khiển, các SDV sẽ chuyển trạng thái như thế nào",
+    "o": ["SDV-02 đóng, SDV-01 đóng.", "SDV-02 đóng, SDV-01 giữ nguyên trạng thái.", "SDV-02 mở, SDV-01 giữ nguyên trạng thái.", "Tất cả các câu trên đều sai."],
+    "a": 1
+  },
+  {
+    "q": "Đang bypass solenoid SDV-01, còn SDV-02 không rõ bypass solenoid hay không, thực hiện lệnh đóng SDV- 01 từ phòng điều khiển, các SDV sẽ chuyển trạng thái như thế nào.",
+    "o": ["SDV-02 đóng, SDV-01 đóng.", "SDV-02 đóng, SDV-01 giữ nguyên trạng thái.", "SDV-02 mở, SDV-01 giữ nguyên trạng thái.", "SDV-01 và SDV-02 giữ nguyên trạng thái"],
+    "a": 3
+  },
+  {
+    "q": "Trạm Off-take, Gò Dầu khí công cụ cấp cho các thiết bị nào sau đây:",
+    "o": ["PV, PIC, Positioner, SDV.", "PV, SDV, Filter.", "PV, PIC, SDV, Filter.", "PV, SDV."],
+    "a": 0
+  },
+  {
+    "q": "Các trạm khách hàng giai đoạn hai khí công cụ cấp cho các thiết bị nào sau đây:",
+    "o": ["PCV, PIC, SDV.", "PCV, SDV, Filter.", "PCV, SDV.", "SDV."],
+    "a": 3
+  },
+  {
+    "q": "Phải thực hiện việc cân áp cho SlamShut các trạm khách hàng trong trường hợp nào?",
+    "o": ["Khi Gas-in trạm", "Khi chuyển nhánh điều áp", "Khi mở lại Slamshut", "Câu a và c đúng"],
+    "a": 3
+  },
+  {
+    "q": "Khi cài đặt giá trị áp suất các van điện thì mỗi lần thay đổi giá trị setpoint nằm trong khoảng cho phép là bao nhiêu?",
+    "o": ["<0.5 barg", "<1 barg", "<2 barg", "<5 barg"],
+    "a": 0
+  },
+  {
+    "q": "Các trạm khách hàng giai đoạn hai khí công cụ cấp cho các thiết bị nào sau đây",
+    "o": ["PCV, PIC, SDV", "PCV, SDV, Filter", "PCV, SDV", "SDV"],
+    "a": 3
+  },
+  {
+    "q": "Đèn báo đầu dò lửa trên FSS tại trạm Off-Take nhấp nháy khi nào",
+    "o": ["Một trong ba đầu dò lửa báo 20%.", "Một trong ba đầu dò lửa báo 60%.", "Hai đầu dò lửa báo 60%.", "Không có trạng thái nhấp nháy cho đèn này"],
+    "a": 3
+  },
+  {
+    "q": "Tại các trạm khách hàng có bao nhiêu đầu dò khí và đầu dò lửa",
+    "o": ["01 đầu dò lửa, 01 đầu dò khí", "01 đầu dò lửa, 02 đầu dò khí", "03 đầu dò lửa, 02 đầu dò khí", "0 đầu dò lửa, 02 đầu dò khí"],
+    "a": 3
+  },
+  {
+    "q": "Tại trạm Gò Dầu có tất cả bao nhiêu đầu dò lửa và đầu dò khí",
+    "o": ["01 đầu dò lửa, 01 đầu dò khí", "01 đầu dò lửa, 02 đầu dò khí", "03 đầu dò lửa, 02 đầu dò khí", "Tất cả các câu trên đều sai"],
+    "a": 3
+  },
+  {
+    "q": "Khi nào đèn báo trạng thái trên FSS tại trạm Off-Take sáng",
+    "o": ["Tín hiệu báo trên đầu dò lửa >= 75%.", "Tín hiệu báo trên đầu dò lửa >= 50%", "Tín hiệu báo trên đầu dò lửa >= 20%", "Tín hiệu báo trên đầu dò lửa >= 85%"],
+    "a": 0
+  },
+  {
+    "q": "Tại các trạm giai đoạn 2 cả hai SDV bị đóng khi nào",
+    "o": ["Hai trong ba đầu dò lửa báo trên 75% trong khoảng thời gian 30s", "Hai đầu dò khí báo trên 60% LEL trong khoảng thời gian 30s.", "Cả hai trường hợp trên", "Tất cả các trường hợp trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Khi thực hiện gas in vào trạm khí, nồng độ Oxi trong ống cho phép là:",
+    "o": ["< 5% thể tích.", "< 2% thể tích.", "< 10% thể tích.", "< 4% thể tích."],
+    "a": 1
+  },
+  {
+    "q": "Theo hệ thống quản lý an toàn, mục tiêu cuối cùng của quá trình điều tra tai nạn, sự cố là:",
+    "o": ["Tìm ra ai là người trực tiếp gây ra tai nạn, sự cố để xử lý kỷ luật.", "Tạo công ăn việc làm cho tổ điều tra.", "Tìm ra những khiếm khuyết từ hệ thống để khắc phục, tránh lặp lại tai nạn sự cố đó.", "Câu a và c đúng."],
+    "a": 2
+  },
+  {
+    "q": "Các công việc nào sau đây yêu cầu giấy phép làm việc nhưng không yêu cầu quy trình:",
+    "o": ["Lau cửa kính, trồng cây ngoại trừ đào lỗ sâu hơn 1,25m", "Bảo trì thiết bị văn phòng như: máy photocopy, máy fax, máy tính…", "Thay bóng đèn, bóng huỳnh quang,…trong các phòng điều khiển, văn phòng.", "các câu trên đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Khi BDSC thực hiện công việc: Cắt nguội một đường ống nhánh dẫn khí cần phải cấp những giấy phép làm việc gì:",
+    "o": ["Giấy phép làm việc nóng + Giấy chứng nhận cô lập", "Giấy phép làm việc nguội + Giấy chứng nhận cô lập.", "Giấy phép làm việc nguội.", "Giấy chứng nhận cô lập."],
+    "a": 0
+  },
+  {
+    "q": "Khi thực hiện công việc nóng phải kiểm tra nồng độ khí, ở mức nào thì công việc được thực hiện?",
+    "o": ["<5 % LEL.", ">3 % LEL.", "<3 % LEL.", "=5 % LEL."],
+    "a": 0
+  },
+  {
+    "q": "Mục đích của quy trình quản lý an toàn trong công việc liên quan đến nhà thầu là gì?",
+    "o": ["Đảm bảo các yêu cầu về quản lý AT-CL-MT tại KTA được nhà thầu thông hiểu và tuân thủ, cũng như biện pháp kiểm soát sao cho hoạt động của các nhà thầu không làm ảnh hưởng đến mức độ an toàn nơi làm việc.", "Phân định trách nhiệm và hướng dẫn quản lý công tác chuẩn bị sẵn sàng đối phó tình huống khẩn cấp trong hoạt động sản xuất kinh doanh của Công ty và các hành động ứng cứu khi xảy ra sự cố.", "Quy định trách nhiệm và các hoạt động cần thiết nhằm kiểm soát những thay đổi về cơ sở vật chất, vận hành, tổ chức, luật Phòng, chống tham nhũng pháp…để đảm bảo những thay đổi này không làm gia tăng mức độ rủi ro.", "Cả ba câu a, b, c."],
+    "a": 0
+  },
+  {
+    "q": "Theo tiêu chuẩn ISO 14001:2004, môi trường bao gồm:",
+    "o": ["Không khí, nước, đất, nguồn tài nguyên thiên nhiên, hệ thực vật, hệ động vật, con người và các yếu tố qua lại giữa chúng.", "Các dịch vụ, sản phẩm, các yếu tố liên quan đến sản xuất.", "Máy móc thiết bị sản xuất.", "Cả 3 câu đều đúng."],
+    "a": 0
+  },
+  {
+    "q": "Theo tiêu chuẩn ISO 14001:2004, tác động môi trường là:",
+    "o": ["Bất kỳ sự thay đổi nào gây ra cho môi trường, dù có lợi hay có hại.", "Chỉ sự thay đổi có hại cho môi trường.", "Chỉ sự thay đổi có lợi cho môi trường.", "Tất cả đều sai."],
+    "a": 0
+  },
+  {
+    "q": "Trong quy trình KTA.QL.04 thì trách nhiệm của trưởng ca/ trưởng kíp trong công tác chuẩn bị đối phó là:",
+    "o": ["Phổ biến các kế hoạch ứng cứu khẩn cấp cho các nhân viên trong ca.", "Chủ trì các buổi thực tập/diễn tập định kỳ có sự tham gia của các lực lượng ứng cứu tại chỗ.", "Tổ chức, lên kế hoạch cho các buổi diễn tập.", "Cả hai câu a, b đều đúng."],
+    "a": 3
+  },
+  {
+    "q": "Bảng MSDS là gì ?",
+    "o": ["Bảng thông tin an toàn thực phẩm", "Bảng dữ liệu an toàn hóa chất", "Bảng thông tin an toàn vật liệu", "Tất cả các câu trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Theo qui trình KTA.QL.04 phân loại tình huố́ng ứng cứu khẩn cấp:",
+    "o": ["Có 4 cấp: cấp I, II, III và IV. Mức độ nguy hại giảm dần.", "Có 4 cấp: cấp I, II, III và IV. Mức độ nguy hại tăng dần.", "Có 3 cấp: cấp I, II và III. Mức độ nguy hại tăng dần.", "Có 3 cấp: cấp I, II và III. Mức độ nguy hại giảm dần."],
+    "a": 2
+  },
+  {
+    "q": "Trong trường hợp có sự cố cháy xảy ra, ai sẽ chỉ huy công tác chữa cháy tại hiện trường:",
+    "o": ["Ban chỉ huy ƯCKC của đơn vị nơi xảy ra sự cố", "Ban chỉ đạo ƯCKC của Công ty", "Ban chỉ đạo ƯCKC của Tổng công ty", "Người có chức vụ cao nhất của lực lượng công an PCCC có mặt tại hiện trường"],
+    "a": 3
+  },
+  {
+    "q": "Theo anh/chị hành động nào sau đây là không đúng quy định trong việc đối phó với tình huống khẩn cấp đối với các cán bộ công nhân viên bảo dưỡng và các nhân viên nhà thầu, khách tham quan?",
+    "o": ["Phát hiện và thông báo kịp thời khi có sự cố xảy ra", "Nhanh chóng tiến hành cô lập thiết bị, tác động vào hệ thống ESD (dừng khẩn cấp), tham gia ứng cứu", "Nhanh chóng tập kết tại địa điểm tập trung và tham gia ứng cứu khi có yêu cầu", "Câu a và c"],
+    "a": 1
+  },
+  {
+    "q": "Các công việc nào sau đây không yêu cầu giấy phép làm việc theo Quy trình KTA.XNVT.QT.05:",
+    "o": ["Công việc vận hành hàng ngày của Trạm không cần cô lập thiết bị", "Làm việc với các máy móc thiết bị trong nhà xưởng", "Các công việc bên ngoài vùng hạn chế có liên quan đến đào xới, không gian hạn hẹp, cô lập điện/cơ/công nghệ và điều khiển.", "Câu a và câu b đúng"],
+    "a": 3
+  },
+  {
+    "q": "Hệ thống cấp giấy phép làm việc có các đặc điểm chính:",
+    "o": ["Hạn chế hậu quả nguy hiểm tiềm tàng bằng cách chỉ rõ biện pháp phòng ngừa an toàn và đặt ra các giới hạn về thời gian và mức độ của công việc", "Khuyến khích sự chú ý quan tâm đến các biện pháp an toàn nhưng không cần chữ ký của các cá nhân cụ thể", "Đặt ra các thứ tự ưu tiên đối với các công việc mâu thuẫn nhau", "Câu a, c đúng"],
+    "a": 3
+  },
+  {
+    "q": "Trách nhiệm của phụ trách khu vực theo QT KTA.XNVT.QT.05 không bao gồm nội dung nào dưới đây:",
+    "o": ["Kiểm tra quy trình làm việc, phân tích và đánh giá rủi ro cho công việc nguy hiểm và các biện pháp bảo đảm an toàn do JP cung cấp", "Phổ biến, hướng dẫn các quy định về an toàn tại khu vực SXKD cho nhà thầu", "Cử người theo dõi, giám sát trong quá trình JP thực hiện công việc.", "Chuẩn bị đầy đủ vật tư, thiết bị, dụng cụ… phục vụ cho công việc"],
+    "a": 3
+  },
+  {
+    "q": "Khi các công việc nóng thực hiện trong công trình khí nếu ngừng lâu hơn 1 giờ (ăn cơm, chờ vật tư…) thì:",
+    "o": ["Phải cấp giấy phép làm việc khác", "Phải đo lại nồng độ khí đảm bảo trong giới hạn cho phép mới cho phép tiến hành tiếp công việc", "Tiếp tục thực hiện công việc và đo nồng độ khí sau", "Phải tiến hành đo khí và tiếp tục thực hiện công việc"],
+    "a": 1
+  },
+  {
+    "q": "Mục đích của Quy trình đánh giá nội bộ và kiểm tra an toàn (KTA.QL.13) là:",
+    "o": ["Xác định sự phù hợp tìm cơ hội cải tiến Hệ thống quản lý AT-CL-MT so với chuẩn mực;", "Tìm ra các lỗi, sự không phù hợp để tiến hành khắc phục cũng như phòng ngừa tránh lặp lại;", "Kiểm tra, tiến hành xử lý các bộ phận, cá nhân gây ra lỗi;", "Câu a, b đúng"],
+    "a": 3
+  },
+  {
+    "q": "Theo quy trình về mức độ ưu tiên các biện pháp kiểm soát hay xem xét các thay đổi đối với các biện pháp hiện hữu, việc quan tâm làm giảm rủi ro theo thứ tự ưu tiên nào?",
+    "o": ["Loại trừ ->thay thế ->Kiểm soát kỹ thuật->PTBVCN", "Thay thế ->Loại trừ->Kiểm soát kỹ thuật->PTBVCN", "Kiểm soát kỹ thuật ->thay thế ->Loại trừ->PTBVCN", "PTBVCN ->thay thế ->Kiểm soát kỹ thuật->Loại trừ"],
+    "a": 0
+  },
+  {
+    "q": "Để đảm bảo an toàn, các thiết bị điện cần được tiếp đất, điện trở tiếp đất của thiết bị điện không được lớn hơn?",
+    "o": ["2 Ω", "4 Ω", "6 Ω", "8 Ω"],
+    "a": 1
+  },
+  {
+    "q": "Khi sử dụng bình CO2 để chữa cháy cần đứng vị trí như thế nào:",
+    "o": ["Đầu chiều gió", "Cuối chiều gió", "Đứng ở vị trí nào thuận tiện nhất", "Cả 3 câu trên đều sai"],
+    "a": 0
+  },
+  {
+    "q": "Các giấy tờ cần thiết phải có trước khi thực hiện công việc trong công trình khí:",
+    "o": ["Công văn đồng ý của Giám đốc", "Giấy phép ra vào công trình khí đã được phê duyệt", "Giấy phép ra vào công trình khí đã được phê duyệt, giấy phép làm việc của người có thẩm quyền cấp", "Giấy phép ra vào trạm khí, giấy phép làm việc, Biên bản kiểm tra an toàn, Biên bản giám sát hiện trường, Biên bản kiểm tra an toàn hiện trường"],
+    "a": 2
+  },
+  {
+    "q": "Xe cơ giới đi vào trong công trình khí phải có",
+    "o": ["Chụp bô xe", "Sự đồng ý cho phép của Bảo vệ", "Giấy phép ra vào", "Giấy phép ra vào và có chụp bô xe"],
+    "a": 3
+  },
+  {
+    "q": "Ý nghĩa việc đánh giá rủi ro trước khi thực hiện công việc là",
+    "o": ["Do trưởng kíp yêu cầu phải thực hiện", "Phân tích và tìm phương án giảm thiểu các rủi ro có thể xảy ra trong quá trình thực hiện công việc", "Làm cho đủ các thủ tục, giấy tờ theo quy trình của bên cấp phép làm việc", "Loại trừ hết các rủi ro trong quá trình thực hiện công việc"],
+    "a": 1
+  },
+  {
+    "q": "Độ cao bao nhiêu thì phải làm giàn giáo",
+    "o": ["1m", "1.5m", "2m", "3m"],
+    "a": 1
+  },
+  {
+    "q": "Trong quá trình kiểm tra nhà thầu thực hiện công việc trên cao, bạn phát hiện 01 tấm ván lót sàn bị nứt, bạn phải thực hiện ngay các biện pháp nào?",
+    "o": ["Viết thẻ STOP, vào thông báo cho Tr.Ca để yêu cầu dừng công việc", "Thông báo cho Tr.ca, người giám sát để dừng công việc", "Yêu cầu người thực hiện công việc tạm dừng công việc, thông báo cho người giám sát, Tr.Ca", "Tất cả câu trên đều sai"],
+    "a": 2
+  },
+  {
+    "q": "Giàn giáo sau khi được lắp đặt xong, nhân viên chỉ được phép lên thực hiện trên giàn giáo khi",
+    "o": ["Trưởng nhóm nhà thầu thông báo cho phép làm việC", "Được phép lên thực hiện vì đã có giấy phép làm việc", "Có biển báo \"Giàn giáo được phép sử dụng\"", "Câu a và b đúng"],
+    "a": 2
+  },
+  {
+    "q": "Để giảm thiểu khả năng ngã từ trên cao xuống khi làm việc trên cao, các biện pháp phòng ngừa sau đây là đúng",
+    "o": ["Chăng dây cảnh báo khu vực làm việc trên cao; Đeo dây an toàn khi làm việc trên cao", "Đeo dây an toàn khi làm việc, móc dây vào đúng vị trí đảm bảo đủ cứng vững; Vị trí làm việc phải có sàn thao tác, nếu không có phải bắc giàn giáo", "Kiểm tra độ chắc vững của dàn giáo trước khi sử dụng; Sử dụng phương tiện thông tin liên lạc trong suốt quá trình thực hiện công việc", "Bố trí người giám sát liên tục trong quá trình làm việc trên cao; Che chắn cẩn thẩn trong quá trình làm việc"],
+    "a": 1
+  },
+  {
+    "q": "Để giảm thiểu khả năng vật rơi từ trên cao xuống khi làm việc trên cao, các biện pháp phòng ngừa sau đây là đúng",
+    "o": ["Chăng dây cảnh báo khu vực làm việc trên cao; Đeo dây an toàn khi làm việc, móc dây vào đúng vị trí đảm bảo đủ cứng vững", "Kiểm tra độ cứng vững của dàn giáo trước khi sử dụng (nếu có dàn giáo)", "Giám sát không cho người đi vào vị trí làm việc", "Che chắn mặt sàn làm việc trên cao; hoặc sử dụng túi đựng dụng cụ; hoặc buộc dụng cụ, thiết bị bằng dây"],
+    "a": 3
+  },
+  {
+    "q": "Để giảm thiểu khả năng gây văng bắn xỉ hàn, phoi trong quá trình cắt, mài gây thương tật, cháy nổ, các biện pháp phòng ngừa sau đây là đúng",
+    "o": ["Thợ hàn phải được đào tạo và được cấp bằng, chứng chỉ. Các chứng chỉ bằng cấp phải được cơ quan quản lý nhà nước cấp và đang còn hiệu lực", "Trang bị phương tiện bảo vệ cá nhân đầy đủ, phù hợp cho người thực hiện công việc", "Bố trí đầy đủ phương tiện PCCC và nhân sự ứng cứu khẩn cấp trước khi thực hiện công việc", "Che chắn khu vực thi công; Tuân thủ các quy định an toàn khi thực hiện công việc, không tháo rời hoặc làm nứt vỡ các thiết bị bảo vệ máy"],
+    "a": 3
+  },
+  {
+    "q": "Để giảm thiểu khả năng xảy ra các tác động ảnh hưởng đến hệ thống khác do đóng nhầm/thiếu van trong quá trình thực hiện cô lập công nghệ và xả sản phẩm trong bồn/bể, các biện pháp phòng ngừa nào sau đây là đúng",
+    "o": ["Đi lại đúng tuyến quy định; Tuân thủ hệ thống giấy phép làm việc và quy trình làm việc", "Bố trí lực lượng trực PCCC suốt thời gian làm việc; Kiểm tra AT thật kỹ trước khi cấp phép làm việc", "Lập check list để kiểm tra tình trạng của các van; Theo dõi giám sát liên tục trong quá trình thực hiện công việc", "Làm sạch cặn HC trước khi thực hiện công việc; Đảm bảo nồng độ khí cháy nổ <5% LEL"],
+    "a": 2
+  },
+  {
+    "q": "Tại khu vực xảy ra sự cố, ngừng khẩn cấp, ngừng công nghệ, cần",
+    "o": ["Phải thu hồi các giấy phép làm việc", "Cho tiếp tục tiến hành công việc", "Thu hồi phiếu đánh giá rủi ro", "Tất cả các câu trên"],
+    "a": 0
+  },
+  {
+    "q": "Hành động nào là sai khi sử dụng thiết bị nâng hạ",
+    "o": ["Công việc đã được xem xét, đánh giá, thiết bị và phương pháp nâng được người chuyên môn chỉ rõ", "Sử dụng người vận hành thiết bị nâng, cẩu trợ lực là người có kinh nghiệm, đã từng vận hành thiết bị nâng hạ", "Các thiết bị và dụng cụ nâng phải còn hạn kiểm định", "Trọng lượng hàng hóa không được vượt quá tải trọng động hoặc tĩnh của thiết bị nâng"],
+    "a": 1
+  },
+  {
+    "q": "Băng cảnh giới xung quanh khu vực làm việc trên cao, nhằm mục đích gì",
+    "o": ["Hạn chế vật tư, thiết bị rơi", "Cảnh báo không đi vào vùng có nguy hiểm", "Giảm rủi ro té ngã cho người lao động", "Tất cả câu trên đều đúng"],
+    "a": 1
+  },
+  {
+    "q": "Nhà thầu đang làm việc có bổ sung thêm nhân sự, trưởng ca có thông báo cho người giám sát, anh chị sẽ",
+    "o": ["Cho nhân sự đó vào làm việc vì trưởng ca đã kiểm tra", "Các giấy tờ liên quan đến nhân sự vào làm đã có bảo vệ kiểm tra nên không phải quan tâm", "Cần kiểm tra lại xem nhân sự có đúng như thông báo, giấy tờ và người thực hiện có đúng không.", "Tất cả đều sai"],
+    "a": 2
+  },
+  {
+    "q": "Phương án nào dưới đây là phù hợp với quy định làm việc trong không gian hạn hẹp, kín của Tổng Công ty",
+    "o": ["Phải sử dụng thiết bị thở, bắt buộc phải có 2 người (một người làm bên trong, một người ở ngoài sẵn sàng kéo người ở trong ra nếu có bất trắc", "Phải sử dụng thiết bị thở, làm việc theo nhóm 2 người, luân phiên thay nhau làm, mỗi người làm việc tối đa là 5 phút", "Phải sử dụng thiết bị thở, làm việc theo nhóm 3 người, luân phiên thay nhau làm, mỗi người chỉ được làm trong 3 phút", "Tất cả đều sai"],
+    "a": 0
+  },
+  {
+    "q": "Thế nào là dây an toàn đúng tiêu chuẩn để sử dụng?",
+    "o": ["Dây an toàn còn mới", "Dây an toàn không bị sờn, không bị khuyết tật có đầy đủ khoá và móc, có chứng chỉ thử nghiệm trong hạn sử dụng", "Dây an toàn không bị sờn, có chứng chỉ thử nghiệmh trong hạn sử dụng", "Tất cả đều đúng"],
+    "a": 1
+  },
+  {
+    "q": "Vì sao có những giai đoạn nhiệt trị khí có thể cao hơn 45 MJ/Sm3 được cấp cho các hộ tiêu thụ của XNVT",
+    "o": ["Do các nhà máy chế biến bơm thêm LPG vào khí", "Do cấp trực tiếp khí ẩm Cửu Long không qua chế biến", "Do trộn các khí khác có nhiệt trị cao như Hydro, LPG, hơi xăng", "Tất cả đều đúng"],
+    "a": 1
+  },
+  {
+    "q": "Để sử dụng/đốt LNG người ta phải làm gì?",
+    "o": ["Đốt trực tiếp LNG lấy từ bồn chứa, bể chứa", "Hoá hơi LNG thành khí trước khi đốt", "Trộn LNG với không khí rồi đốt", "Trộn LNG với khí đốt khác rồi đốt"],
+    "a": 1
+  },
+  {
+    "q": "Khi máy nén BOG của trạm giảm áp cấp cho XNVT bị lỗi, nhiệt trị dòng khí cấp cho tuyến SSC sẽ thay đổi thế nào?",
+    "o": ["Tăng", "Giảm", "Không đổi", "Giảm xong rồi tăng"],
+    "a": 0
+  },
+  {
+    "q": "Tại sao phải trộn BOG với một nguồn khí khác rồi mới cấp cho XNVT mà không phải cấp 100% BOG?",
+    "o": ["Nhiệt trị BOG không ổn định", "Nhiệt trị BOG ổn định nên giúp cho việc phối trộn với nguồn khí khác ra dòng khí có nhiệt trị ổn định hơn", "Nhiệt trị BOG dưới 35 MJ/Sm3", "BOG có nhiệt trị thấp, không ổn định nên cần phải trộn với nguồn khí khác trước khi cấp cho XNVT"],
+    "a": 3
+  },
+  {
+    "q": "Trường hợp không còn nguồn khí nội địa nào cấp cho XNVT, KCVT sẽ cấp LNG tái hoá cho XNVT. Đường khí cấp như sau",
+    "o": ["LNG tái hoá đi qua trạm giảm áp Thị Vải cấp vào tuyến Thị Vải -SSC-OffTake, sau đó cấp đến Gò Dầu", "LNG tái hoá đi vào tuyến ống Thị Vải – Phú Mỹ rồi vào GDC Phú Mỹ, sau đó cấp cho Off-Take", "KCVT nạp LNG vào xe bồn, chở đến GDC Phú Mỹ, xả-hoá hơi, cấp cho Off-Take", "Tất cả phương án trên đều sai"],
+    "a": 1
+  },
+  {
+    "q": "Trường hợp nào không có BOG để cấp cho XNVT",
+    "o": ["KCVT cấp khí cho XNVT qua trạm giảm áp, bị hỏng máy nén BOG", "KCVT chạy chế độ Send-out cấp LNG tái hoá vào tuyến NCS2", "KCVT hết LNG trong bồn", "Tất cả ý trường hợp trên đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Nhiệt trị khí cấp từ KCTV giao động ở khoảng nào thì khách hàng XNVT chấp nhận được?",
+    "o": ["Nhỏ hơn 0.5 MJ/Sm3 trong 1 phút", "Lớn hơn 0.5 MJ/Sm3 trong 10 phút", "Nhỏ hơn 0.5 MJ/Sm3 trong 15 phút", "Lớn hơn 1.0 MJ/Sm3 trong 3 phút"],
+    "a": 2
+  },
+  {
+    "q": "Chế độ Vận hành bình thường - Tách tuyến",
+    "o": ["BAV trước và sau van 1 chiều phải luôn luôn được mở (chú ý: trường hợp TGA bị tụt áp nhanh, bị sự cố shutdown phải ra thông tuyến gấp để cấp khí cho tuyến SSC từ trạm Off-take và thông báo vận hành TGA kiểm tra xử lý)", "GC vùng nào sẽ được cung cấp cho khách hàng vùng đó", "Cung cấp hình ảnh GC cho khách hàng PM theo giờ, hoặc kịp thời khi có biến động nhiệt trị từ TGA ( như việc bị Trip Booter A/B…)", "Tất cả ý trường hợp trên đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Chuyển chế độ thông tuyến sang chế độ tách tuyến",
+    "o": ["Thông báo KCTV chuẩn bị tách tuyến, điều chỉnh LL TGA cân bằng LL thực tế tuyến SSC ( Nhập lưu lượng sm3/h 19 khách hàng vào bảng tính)", "Tách tuyến - Thông báo KCTV đã tách tuyến", "Chuyển GC vùng 3,4 theo GC TGA", "Tất cả ý trường hợp trên đều đúng"],
+    "a": 3
+  },
+  {
+    "q": "Vì sao có những giai đoạn nhiệt trị khí có thể cao hơn 45 MJ/Sm3 được cấp cho các hộ tiêu thụ",
+    "o": ["Do các nhà máy chế biến bơm thêm LPG vào khí", "Do cấp trực tiếp khí ẩm Cửu Long không qua chế biến", "Do trộn các khí khác có nhiệt trị cao như Hydro, LPG, hơi xăng, …", "Tất cả ý trường hợp trên đều đúng"],
+    "a": 1
+  },
+  {
+    "q": "Tại sao nguồn khí cấp cho XNVT lại giao động nhiệt trị?",
+    "o": ["Do nhà máy NCS Terminal chế biến tốt hơn nhà máy Dinh cố", "Do nguồn NCS1 ổn định còn nguồn Cửu Long/NCS2 không ổn định", "Do XNVT nhiều khách hàng sử dụng lưu lượng giao động lớn", "Do nguồn đầu vào của XNVT được hòa trộn từ nhiều nguồn khí"],
+    "a": 3
+  },
+  {
+    "q": "Vì sao nhiệt trị BOG thay đổi nhiều?",
+    "o": ["Vì BOG là khí bốc lên từ LPG", "Vì thành phần khí BOG thay đổi nhiều khi được sinh ra", "Vì thành phần khí LNG nhập về thay đổi nhiều", "Tất cả ý trường hợp trên đều đúng"],
+    "a": 1
+  },
+  {
+    "q": "Vì sao LPG dễ cháy nổ hơn CNG",
+    "o": ["Vì dễ đạt nồng độ cháy nỗ hơn", "Có thành phần Methane cao", "Vì được lưu trữ ở áp suất cao hơn nhiều", "Vì LPG không có mùi"],
+    "a": 0
+  },
+  {
+    "q": "Ưu điểm lớn nhất của CNG so với LPG",
+    "o": ["Có nhiệt trị cao hơn", "An toàn hơn, nhẹ hơn không khí khi thoát ra ngoài", "Dễ vận chuyển hơn", "Rẻ hơn LPG"],
+    "a": 1
+  },
+  {
+    "q": "CNG được nạp vào xe bằng cách nào?",
+    "o": ["Bơm lỏng trực tiếp", "Nén trực tiếp từ trạm nén", "Hóa hơi từ LNG", "Dùng khí nén phụ trợ"],
+    "a": 1
+  },
+  {
+    "q": "Bộ Flow Computer gắn với Turbine Meter dùng để",
+    "o": ["Chỉ ghi dữ liệu", "Chuyển đổi lưu lượng thực sang lưu lượng chuẩn", "Chuyển đổi thể tích thực sang thể tích chuẩn", "Đo độ ẩm khí"],
+    "a": 2
+  },
+  {
+    "q": "Compressibility factor Z phụ thuộc vào",
+    "o": ["Áp suất & nhiệt độ", "Màu sắc đường ống", "Hãng sản xuất meter", "Độ rung"],
+    "a": 0
+  },
+  {
+    "q": "Cùng một khối lượng khí, khi áp suất giảm 1/2, T không đổi, Z không đổi, thể tích sẽ",
+    "o": ["Giảm 1/2", "Tăng gấp đôi", "Không đổi", "Tăng nhẹ"],
+    "a": 1
+  },
+  {
+    "q": "Sai số tăng mạnh khi vận hành TM gần",
+    "o": ["Qmax", "Qmin", "70% Qmax", "50% Qmax"],
+    "a": 1
+  },
+  {
+    "q": "Mất đường truyền kết từ FC đến DCS, tính sản lượng MMBTU bằng cách nào",
+    "o": ["Dùng Thể tích chuẩn được Download từ FC", "Dùng thể tích chuẩn được Download từ FC x GHV", "Dùng thể tích thô được Download từ FC x GHV", "Cả 3 cách đều được"],
+    "a": 1
+  },
+  {
+    "q": "Bộ nguồn cấp cho FC bị hỏng thì chuyện gì xảy ra",
+    "o": ["Hệ thống đo đếm PT, TT, FT hoạt động bình thường nhưng không tính được sản lượn", "Hệ thống đo đếm hoạt động bình thường và tính toán được sản lượng", "Sử dụng nhánh đo đếm còn lại đế tính toán khí nếu có trạm có 2 FC", "Câu A và C đúng"],
+    "a": 3
+  },
+  {
+    "q": "Phát hiện UPS bị lỗi, reset không khởi động được, VHV làm gì tiếp theo",
+    "o": ["Thông báo cho TKVH biết và ra khỏi trạm", "Gọi điện hỏi khách hàng nguồn điện có bị mất trong thời gian tới không và ra khỏi trạm", "Ghi chỉ số Index giờ chẳn và đi về", "Ghi chỉ số Index giờ chẳn và xác nhận với khách hàng"],
+    "a": 3
+  },
+  {
+    "q": "Đội bảo dưỡng muốn thay UPS, công việc trước khi thực hiện ngắt UPS khỏi hệ thống là gì",
+    "o": ["Tắt hết các nguồn cấp cho thiết bị đo đếm", "Ghi chỉ số Index giờ chẳn và xác nhận với khách hàng để làm cơ sở tính toán khí về sau", "Download dữ liệu từ FC", "Không cần phải làm gì hết, cho phép cô lập UPS và tháo đi"],
+    "a": 1
+  },
+  {
+    "q": "Bồn LNG cố định bị mất/hỏng cách nhiệt thì chuyện gì xảy ra",
+    "o": ["Bồn lạnh sâu hơn", "Áp suất bồn tăng nhanh", "Giảm tốc độ bốc hơi", "Không gây ảnh hưởng"],
+    "a": 1
+  }
+        ];
+
+        let studentName = '';
+        let quizQuestions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let timerInterval = null;
+        let timeRemaining = 3600;
+        let startTime = null;
+
+        function startQuiz() {
+            const nameInput = document.getElementById('studentName');
+            studentName = nameInput.value.trim();
+
+            if (!studentName) {
+                alert('Vui lòng nhập họ tên!');
+                nameInput.focus();
+                return;
+            }
+
+            if (questions.length === 0) {
+                alert('Chưa có câu hỏi! Vui lòng thêm câu hỏi vào mảng questions.');
+                return;
+            }
+
+            // Lấy 30 câu ngẫu nhiên không trùng lặp
+            const shuffled = [...questions].sort(() => Math.random() - 0.5);
+            quizQuestions = shuffled.slice(0, Math.min(50, questions.length));
+
+            userAnswers = new Array(quizQuestions.length).fill(null);
+            currentQuestionIndex = 0;
+            timeRemaining = 1800;
+            startTime = Date.now();
+
+            document.getElementById('nameModal').classList.remove('show');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            document.getElementById('displayName').textContent = studentName;
+
+            renderNavigationGrid();
+            renderQuestion();
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = `⏱️ ${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            if (timeRemaining <= 300) {
+                timerEl.classList.add('warning');
+            }
+        }
+
+        function renderNavigationGrid() {
+            const navGrid = document.getElementById('navGrid');
+            navGrid.innerHTML = '';
+
+            quizQuestions.forEach((q, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'nav-btn';
+                btn.textContent = index + 1;
+                btn.onclick = () => goToQuestion(index);
+
+                if (userAnswers[index] !== null) {
+                    btn.classList.add('answered');
+                }
+                if (index === currentQuestionIndex) {
+                    btn.classList.add('active');
+                }
+
+                navGrid.appendChild(btn);
+            });
+        }
+
+        function renderQuestion() {
+            const question = quizQuestions[currentQuestionIndex];
+            
+            document.getElementById('questionNumber').textContent = `Câu ${currentQuestionIndex + 1}`;
+            document.getElementById('questionText').textContent = question.q;
+            
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            document.getElementById('answeredCount').textContent = `${answeredCount}/${quizQuestions.length} câu`;
+
+            const optionsEl = document.getElementById('options');
+            optionsEl.innerHTML = '';
+
+            question.o.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                
+                if (userAnswers[currentQuestionIndex] === index) {
+                    optionDiv.classList.add('selected');
+                }
+
+                optionDiv.onclick = () => selectAnswer(index);
+
+                const letter = String.fromCharCode(65 + index);
+                optionDiv.innerHTML = `
+                    <div class="option-letter">${letter}</div>
+                    <div>${option}</div>
+                `;
+
+                optionsEl.appendChild(optionDiv);
+            });
+
+            renderNavigationGrid();
+        }
+
+        function selectAnswer(answerIndex) {
+            userAnswers[currentQuestionIndex] = answerIndex;
+            renderQuestion();
+        }
+
+        function goToQuestion(index) {
+            currentQuestionIndex = index;
+            renderQuestion();
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizQuestions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            }
+        }
+
+        async function submitQuiz() {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            if (unanswered > 0) {
+                if (!confirm(`Bạn còn ${unanswered} câu chưa trả lời. Bạn có chắc muốn nộp bài?`)) {
+                    return;
+                }
+            }
+
+            clearInterval(timerInterval);
+
+            let correctCount = 0;
+            const answerDetails = [];
+            
+            quizQuestions.forEach((q, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = userAnswer === q.a;
+                
+                if (isCorrect) correctCount++;
+
+                answerDetails.push(
+                    `Câu ${index + 1}: ${q.q}\n` +
+                    `Trả lời: ${userAnswer !== null ? q.o[userAnswer] : 'Không trả lời'}\n` +
+                    `Đáp án đúng: ${q.o[q.a]}\n` +
+                    `Kết quả: ${isCorrect ? '✓ Đúng' : '✗ Sai'}\n`
+                );
+            });
+
+            const totalQuestions = quizQuestions.length;
+            const wrongCount = totalQuestions - correctCount;
+            const percentage = Math.round((correctCount / totalQuestions) * 100);
+            const passed = correctCount > (totalQuestions * 0.7);
+
+            const timeUsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(timeUsed / 60);
+            const seconds = timeUsed % 60;
+            const timeUsedStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            // Hiển thị kết quả
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            document.getElementById('resultName').textContent = studentName;
+            document.getElementById('scoreDisplay').textContent = `${correctCount}/${totalQuestions}`;
+            document.getElementById('statusDisplay').textContent = passed ? '✅ ĐẠT' : '❌ KHÔNG ĐẠT';
+            document.getElementById('statusDisplay').style.color = passed ? '#4CAF50' : '#f44336';
+            
+            document.getElementById('correctCount').textContent = correctCount;
+            document.getElementById('wrongCount').textContent = wrongCount;
+            document.getElementById('percentDisplay').textContent = percentage + '%';
+            document.getElementById('timeUsed').textContent = timeUsedStr;
+
+            // Gửi kết quả lên Google Form
+            await sendToGoogleForm({
+                name: studentName,
+                score: correctCount,
+                total: totalQuestions,
+                percentage: percentage + '%',
+                time: timeUsedStr,
+                status: passed ? 'ĐẠT' : 'KHÔNG ĐẠT',
+                details: answerDetails.join('\n')
+            });
+        }
+
+        async function sendToGoogleForm(data) {
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.className = 'save-status show loading';
+            statusEl.textContent = '💾 Đang lưu kết quả vào Google Sheet...';
+
+            try {
+                // Tạo URL với parameters
+                const params = new URLSearchParams();
+                params.append(FORM_FIELDS.name, data.name);
+                params.append(FORM_FIELDS.score, data.score);
+                params.append(FORM_FIELDS.total, data.total);
+                params.append(FORM_FIELDS.percentage, data.percentage);
+                params.append(FORM_FIELDS.time, data.time);
+                params.append(FORM_FIELDS.status, data.status);
+                params.append(FORM_FIELDS.details, data.details);
+
+                // Tạo iframe ẩn để submit form
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.name = 'hidden_iframe';
+                document.body.appendChild(iframe);
+
+                // Tạo form và submit
+                const form = document.createElement('form');
+                form.action = GOOGLE_FORM_URL;
+                form.method = 'POST';
+                form.target = 'hidden_iframe';
+
+                // Thêm các input fields
+                Object.keys(FORM_FIELDS).forEach(key => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = FORM_FIELDS[key];
+                    input.value = data[key];
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
+
+                // Xóa form và iframe sau 2 giây
+                setTimeout(() => {
+                    document.body.removeChild(form);
+                    document.body.removeChild(iframe);
+                }, 2000);
+
+                statusEl.className = 'save-status show success';
+                statusEl.textContent = '✅ Đã gửi kết quả! Kiểm tra Google Form Responses để xác nhận.';
+
+            } catch (error) {
+                statusEl.className = 'save-status show error';
+                statusEl.textContent = '❌ Lỗi: ' + error.message;
+                console.error('Error:', error);
+            }
+        }
+
+        function resetQuiz() {
+            location.reload();
+        }
+
+        // Chặn F5 refresh khi đang làm bài
+        window.addEventListener('beforeunload', function (e) {
+            if (timerInterval !== null) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    </script>
+</body>
+</html>
